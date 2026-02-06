@@ -679,9 +679,9 @@ ${
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Full HTML Page Indicator */}
           {isFullHTML && (
-            <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg shadow-lg p-6 text-white">
+            <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 rounded-lg shadow-lg p-6 border-2 border-blue-500">
               <div className="flex items-start gap-4">
-                <div className="flex-shrink-0">
+                <div className="flex-shrink-0 text-yellow-300">
                   <svg
                     className="w-8 h-8"
                     fill="none"
@@ -697,27 +697,27 @@ ${
                   </svg>
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-lg font-bold mb-2">
+                  <h3 className="text-xl font-bold mb-2 text-yellow-300">
                     🎨 Full HTML Custom Page
                   </h3>
-                  <p className="text-purple-100 text-sm mb-3">
+                  <p className="text-gray-100 text-sm mb-3 font-medium">
                     This page contains a complete HTML document with embedded
                     CSS and JavaScript. The content editor below shows the full
                     HTML structure.
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+                    <span className="px-3 py-1 bg-yellow-400 text-blue-900 rounded-full text-xs font-bold">
                       ✓ Custom Code Mode
                     </span>
-                    <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+                    <span className="px-3 py-1 bg-red-500 text-white rounded-full text-xs font-bold">
                       🔒 Rich Text Disabled
                     </span>
-                    <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+                    <span className="px-3 py-1 bg-green-500 text-white rounded-full text-xs font-bold">
                       📦 Template: Blank
                     </span>
                   </div>
-                  <p className="text-purple-100 text-xs mt-3">
-                    💡 <strong>Tip:</strong> Use the "Extract CSS/JS" button to
+                  <p className="text-yellow-200 text-sm mt-3 font-medium">
+                    💡 <strong className="text-yellow-300">Tip:</strong> Use the "Extract CSS/JS" button to
                     separate styles and scripts into Advanced Settings fields
                     for better organization.
                   </p>
@@ -787,8 +787,8 @@ ${
                     {isFullHTML ? (
                       <span className="flex items-center gap-2">
                         <span>Custom HTML Code</span>
-                        <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded">
-                          Full HTML
+                        <span className="px-2 py-0.5 bg-purple-600 text-white text-xs font-bold rounded shadow-sm">
+                          ✨ Full HTML
                         </span>
                       </span>
                     ) : (
@@ -828,10 +828,10 @@ ${
                     <button
                       type="button"
                       onClick={() => handleEditorModeChange("code")}
-                      className={`px-3 py-1 text-sm rounded-lg transition ${
+                      className={`px-4 py-2 text-sm rounded-lg transition font-bold ${
                         editorMode === "code"
-                          ? "bg-purple-600 text-white font-semibold"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                          ? "bg-blue-600 text-white shadow-lg border-2 border-blue-700"
+                          : "bg-white text-gray-900 border-2 border-gray-300 hover:bg-gray-50"
                       }`}
                       title="Custom Code editor - preserves all HTML, CSS, and JavaScript"
                     >
@@ -903,8 +903,8 @@ ${
                         d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
                       />
                     </svg>
-                    <p className="text-xs text-purple-800">
-                      <strong>Custom Code Mode:</strong> Edit the raw HTML, CSS,
+                    <p className="text-xs text-gray-700 font-medium">
+                      <strong className="text-gray-900">Custom Code Mode:</strong> Edit the raw HTML, CSS,
                       and JavaScript. Changes here will appear in Rich Text
                       mode.
                     </p>
