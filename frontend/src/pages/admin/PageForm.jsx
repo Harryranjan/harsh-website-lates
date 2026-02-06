@@ -13,6 +13,7 @@ import {
   TrackingScriptsSection,
 } from "../../components/ui";
 import CodeEditorFullscreen from "../../components/CodeEditorFullscreen";
+import { beautifyHTML, minifyHTML } from "../../utils/htmlFormatter";
 
 export default function PageForm() {
   const { id } = useParams();
@@ -27,7 +28,9 @@ export default function PageForm() {
   const [modalMessage, setModalMessage] = useState("");
   const [editorMode, setEditorMode] = useState("rich"); // "rich", "block", or "code"
   const [showPreview, setShowPreview] = useState(false);
+  const [isFullHTML, setIsFullHTML] = useState(false);
   const autoSaveTimeoutRef = useRef(null);
+  const customCodeSectionRef = useRef(null);
   const [formData, setFormData] = useState({
     title: "",
     slug: "",
@@ -59,6 +62,27 @@ export default function PageForm() {
       fetchPage();
     }
   }, [id]);
+
+  // Detect full HTML and auto-switch to Custom Code mode
+  useEffect(() => {
+    const isFull = isFullHTMLDocument(formData.content);
+    setIsFullHTML(isFull);
+
+    // Auto-switch to Custom Code mode for full HTML documents
+    if (isFull && editorMode !== "code") {
+      setEditorMode("code");
+
+      // Auto-scroll to Custom Code section after a short delay
+      setTimeout(() => {
+        if (customCodeSectionRef.current) {
+          customCodeSectionRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }
+      }, 300);
+    }
+  }, [formData.content]);
 
   // Auto-save effect
   useEffect(() => {
@@ -99,24 +123,63 @@ export default function PageForm() {
       // Detect editor mode based on content type
       if (Array.isArray(pageData.content)) {
         setEditorMode("block");
-      } else if (
-        typeof pageData.content === "string" &&
-        pageData.content.trim().startsWith("<!DOCTYPE")
-      ) {
-        // If content starts with DOCTYPE, it's custom code
-        setEditorMode("code");
+        setIsFullHTML(false);
+      } else if (typeof pageData.content === "string") {
+        const trimmedContent = pageData.content.trim().toLowerCase();
+
+        // Enhanced full HTML detection
+        const startsWithDoctype =
+          trimmedContent.startsWith("<!doctype") ||
+          trimmedContent.startsWith("<html");
+        const hasClassAttributes =
+          (pageData.content.match(/class="/g) || []).length > 5;
+        const hasSectionTags =
+          pageData.content.includes("<section") ||
+          pageData.content.includes("<div class=");
+        const hasStyleTags =
+          pageData.content.includes("<style>") ||
+          pageData.content.includes("var(--");
+
+        const isFullHTML =
+          startsWithDoctype ||
+          (hasClassAttributes && (hasSectionTags || hasStyleTags));
+
+        // Check if it's a full HTML document
+        if (isFullHTML) {
+          // If content is full HTML, it's custom code
+          setEditorMode("code");
+          setIsFullHTML(true);
+          console.log(
+            "✅ Auto-detected full HTML document - opening in Custom Code mode",
+          );
+        } else {
+          setEditorMode("rich");
+          setIsFullHTML(false);
+          // Ensure content is a string for ReactQuill
+          if (!pageData.content) {
+            pageData.content = "";
+          }
+        }
       } else {
         setEditorMode("rich");
-        // Ensure content is a string for ReactQuill
-        if (!pageData.content) {
-          pageData.content = "";
-        }
+        setIsFullHTML(false);
+        pageData.content = "";
       }
 
       // Ensure hide_title has a default value if not present
       if (pageData.hide_title === undefined || pageData.hide_title === null) {
         pageData.hide_title = false;
       }
+
+      // Ensure textarea fields are never null (causes React warning)
+      pageData.custom_css = pageData.custom_css || "";
+      pageData.custom_js = pageData.custom_js || "";
+      pageData.head_scripts = pageData.head_scripts || "";
+      pageData.body_scripts = pageData.body_scripts || "";
+      pageData.excerpt = pageData.excerpt || "";
+      pageData.meta_title = pageData.meta_title || "";
+      pageData.meta_description = pageData.meta_description || "";
+      pageData.meta_keywords = pageData.meta_keywords || "";
 
       setFormData(pageData);
       console.log("Loaded page data:", pageData); // Debug log
@@ -165,7 +228,131 @@ export default function PageForm() {
     setFormData((prev) => ({ ...prev, content: value }));
   };
 
+  // Helper function to check if content is a full HTML document
+  const isFullHTMLDocument = (content) => {
+    if (!content || typeof content !== "string") return false;
+    const trimmed = content.trim().toLowerCase();
+
+    // Check if it starts with DOCTYPE or HTML tag
+    if (trimmed.startsWith("<!doctype") || trimmed.startsWith("<html")) {
+      return true;
+    }
+
+    // Check if content has complex HTML structure with classes
+    // (indicates it's a styled HTML page, not simple rich text)
+    const hasClassAttributes = (content.match(/class="/g) || []).length > 5;
+    const hasSectionTags =
+      content.includes("<section") || content.includes("<div class=");
+    const hasStyleTags =
+      content.includes("<style>") || content.includes("var(--");
+
+    // If it has many class attributes AND section/div structure, it's full HTML
+    return hasClassAttributes && (hasSectionTags || hasStyleTags);
+  };
+
+  // Extract CSS and JS from full HTML document into separate fields
+  const handleExtractCSSJS = () => {
+    if (!isFullHTMLDocument(formData.content)) {
+      alert(
+        "This feature only works with full HTML documents.\n\nYour content doesn't appear to be a complete HTML document.",
+      );
+      return;
+    }
+
+    const content = formData.content.trim();
+
+    let extractedCSS = "";
+    let extractedJS = "";
+    let extractedHeadScripts = "";
+    let cleanBodyHTML = "";
+
+    // Extract all CSS from <style> tags
+    const styleMatches = content.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi);
+    for (const match of styleMatches) {
+      extractedCSS += match[1].trim() + "\n\n";
+    }
+
+    // Extract head content (excluding style tags and basic meta)
+    const headMatch = content.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+    if (headMatch) {
+      let headContent = headMatch[1];
+      // Remove style tags, meta charset, viewport, and title (these are handled by the system)
+      headContent = headContent
+        .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+        .replace(/<meta\s+charset[^>]*>/gi, "")
+        .replace(/<meta\s+name="viewport"[^>]*>/gi, "")
+        .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "")
+        .trim();
+
+      if (headContent) {
+        extractedHeadScripts = headContent;
+      }
+    }
+
+    // Extract body content
+    const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    let bodyContent;
+
+    if (bodyMatch) {
+      // Full HTML document with <body> tag
+      bodyContent = bodyMatch[1];
+    } else {
+      // Body-only content (no <body> tag) - use the whole content
+      bodyContent = content;
+    }
+
+    // Extract and remove all <script> tags from body
+    const scriptMatches = bodyContent.matchAll(
+      /<script[^>]*>([\s\S]*?)<\/script>/gi,
+    );
+    for (const match of scriptMatches) {
+      // Only extract inline scripts, not external ones
+      if (!match[0].includes("src=")) {
+        extractedJS += match[1].trim() + "\n\n";
+      }
+      bodyContent = bodyContent.replace(match[0], "");
+    }
+
+    cleanBodyHTML = bodyContent.trim();
+
+    // Update form data with extracted values (replace, don't append)
+    setFormData((prev) => ({
+      ...prev,
+      custom_css: extractedCSS.trim(), // Replace existing CSS
+      custom_js: extractedJS.trim(), // Replace existing JS
+      head_scripts: extractedHeadScripts || prev.head_scripts,
+      content: cleanBodyHTML, // Just the body HTML without scripts
+      template: "blank", // Use blank template to ensure custom CSS/JS are applied
+    }));
+
+    // Keep in Custom Code mode so user can see the extracted body HTML
+
+    alert(
+      `✅ Extraction Complete!\n\n` +
+        `CSS: ${extractedCSS ? extractedCSS.split("\n").length + " lines" : "None found"}\n` +
+        `JavaScript: ${extractedJS ? extractedJS.split("\n").length + " lines" : "None found"}\n` +
+        `Head Scripts: ${extractedHeadScripts ? "Extracted" : "None"}\n\n` +
+        `✨ The page has been converted to use separate CSS/JS fields.\n` +
+        `📝 Content now shows only the body HTML (check Custom Code tab).\n` +
+        `💾 Click "Save Page" to apply changes.\n\n` +
+        `After saving, your page will render with all CSS and JavaScript properly applied!`,
+    );
+  };
+
   const handleEditorModeChange = (mode) => {
+    const previousMode = editorMode;
+
+    // PREVENT switching to Rich Text or Block Editor if content is a full HTML document
+    if (
+      (mode === "rich" || mode === "block") &&
+      isFullHTMLDocument(formData.content)
+    ) {
+      alert(
+        `⚠️ Cannot switch to ${mode === "rich" ? "Rich Text" : "Block Editor"} mode for full HTML documents.\n\nThis page contains a complete HTML document with custom CSS and JavaScript.\n\n${mode === "rich" ? "Rich Text" : "Block Editor"} mode would strip all styling and structure.\n\nPlease use 'Custom Code' mode to edit this page.`,
+      );
+      return; // Don't switch mode
+    }
+
     setEditorMode(mode);
 
     // Convert content format when switching modes
@@ -176,8 +363,123 @@ export default function PageForm() {
       (mode === "rich" || mode === "code") &&
       Array.isArray(formData.content)
     ) {
-      // Converting from blocks to rich text/code: start with empty string
-      setFormData((prev) => ({ ...prev, content: "" }));
+      // Converting from blocks to rich text/code: preserve content if possible
+      if (formData.content && formData.content.length > 0) {
+        console.log("Block content exists, keeping as is for now");
+      }
+    } else if (
+      mode === "code" &&
+      previousMode === "rich" &&
+      typeof formData.content === "string"
+    ) {
+      // When switching from Rich Text to Custom Code, ALWAYS show complete HTML document
+      const completeHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${formData.title || "Page"}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+${formData.head_scripts ? `  ${formData.head_scripts}\n` : ""}${
+        formData.custom_css
+          ? `  <style>\n${formData.custom_css
+              .split("\n")
+              .map((line) => "    " + line)
+              .join("\n")}\n  </style>\n`
+          : "  <style>\n    /* Add your custom CSS here */\n    body {\n      font-family: Arial, sans-serif;\n    }\n  </style>\n"
+      }</head>
+<body>
+  
+${beautifyHTML(formData.content)
+  .split("\n")
+  .map((line) => "  " + line)
+  .join("\n")}
+  
+${
+  formData.custom_js
+    ? `  <script>\n${formData.custom_js
+        .split("\n")
+        .map((line) => "    " + line)
+        .join("\n")}\n  </script>\n`
+    : '  <script>\n    // Add your custom JavaScript here\n    console.log("Page loaded");\n  </script>\n'
+}${formData.body_scripts ? `  ${formData.body_scripts}\n` : ""}</body>
+</html>`;
+
+      setFormData((prev) => ({ ...prev, content: completeHTML }));
+    } else if (
+      mode === "rich" &&
+      previousMode === "code" &&
+      typeof formData.content === "string"
+    ) {
+      // When switching from Custom Code to Rich Text
+      let content = formData.content;
+
+      // Check if it's a complete HTML document
+      if (
+        content.trim().toLowerCase().startsWith("<!doctype") ||
+        content.trim().toLowerCase().startsWith("<html")
+      ) {
+        // Don't extract from full HTML documents - they should stay in Code mode
+        // Just keep the content as-is
+        console.warn(
+          "Full HTML documents should be edited in Custom Code mode. Keeping as-is.",
+        );
+        // Don't modify the content - leave it as complete HTML
+        return;
+      } else if (content.includes("<!DOCTYPE") || content.includes("<html")) {
+        // Legacy check - extract CSS/JS only if user really wants Rich Text mode
+        // Extract CSS
+        const cssMatch = content.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+        if (cssMatch) {
+          setFormData((prev) => ({ ...prev, custom_css: cssMatch[1].trim() }));
+        }
+
+        // Extract head scripts
+        const headScriptsMatch = content.match(
+          /<head[^>]*>([\s\S]*?)<\/head>/i,
+        );
+        if (headScriptsMatch) {
+          const headContent = headScriptsMatch[1];
+          // Remove style tags and extract remaining scripts/meta
+          const cleanHead = headContent
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+            .replace(/<meta[^>]*>/gi, "")
+            .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "")
+            .trim();
+          if (cleanHead) {
+            setFormData((prev) => ({ ...prev, head_scripts: cleanHead }));
+          }
+        }
+
+        // Extract body content (HTML)
+        const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+        if (bodyMatch) {
+          let bodyContent = bodyMatch[1];
+
+          // Extract and remove JS from body
+          const scriptMatches = bodyContent.matchAll(
+            /<script[^>]*>([\s\S]*?)<\/script>/gi,
+          );
+          let extractedJS = "";
+          for (const match of scriptMatches) {
+            extractedJS += match[1].trim() + "\n\n";
+            bodyContent = bodyContent.replace(match[0], "");
+          }
+
+          if (extractedJS.trim()) {
+            setFormData((prev) => ({ ...prev, custom_js: extractedJS.trim() }));
+          }
+
+          // Minify the remaining HTML
+          content = minifyHTML(bodyContent.trim());
+        }
+
+        setFormData((prev) => ({ ...prev, content }));
+      } else {
+        // Just minify HTML
+        content = minifyHTML(content);
+        setFormData((prev) => ({ ...prev, content }));
+      }
     }
   };
 
@@ -200,12 +502,23 @@ export default function PageForm() {
     setSaving(true);
 
     try {
-      console.log("Submitting formData:", formData); // Debug log
+      // Prepare data to save
+      let dataToSave = { ...formData };
+
+      // If saving in Custom Code mode with a FULL HTML document, set blank template
+      if (editorMode === "code" && isFullHTMLDocument(formData.content)) {
+        // For full HTML documents, set blank template to render in iframe
+        dataToSave.template = "blank";
+        // Note: We do NOT clear custom_css/custom_js anymore
+        // Users can now use the "Extract CSS/JS" button to separate them
+      }
+
+      console.log("Submitting formData:", dataToSave); // Debug log
       if (isEditing) {
-        await api.put(`/pages/${id}`, formData);
+        await api.put(`/pages/${id}`, dataToSave);
         setModalMessage("Page updated successfully!");
       } else {
-        await api.post("/pages", formData);
+        await api.post("/pages", dataToSave);
         setModalMessage("Page created successfully!");
       }
       setShowModal(true);
@@ -364,6 +677,54 @@ export default function PageForm() {
       {/* Form Section */}
       <div>
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Full HTML Page Indicator */}
+          {isFullHTML && (
+            <div className="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg shadow-lg p-6 text-white">
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0">
+                  <svg
+                    className="w-8 h-8"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+                    />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-bold mb-2">
+                    🎨 Full HTML Custom Page
+                  </h3>
+                  <p className="text-purple-100 text-sm mb-3">
+                    This page contains a complete HTML document with embedded
+                    CSS and JavaScript. The content editor below shows the full
+                    HTML structure.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+                      ✓ Custom Code Mode
+                    </span>
+                    <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+                      🔒 Rich Text Disabled
+                    </span>
+                    <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-medium">
+                      📦 Template: Blank
+                    </span>
+                  </div>
+                  <p className="text-purple-100 text-xs mt-3">
+                    💡 <strong>Tip:</strong> Use the "Extract CSS/JS" button to
+                    separate styles and scripts into Advanced Settings fields
+                    for better organization.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           {/* Basic Information */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">
@@ -404,63 +765,153 @@ export default function PageForm() {
                 </p>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Excerpt
-                </label>
-                <textarea
-                  name="excerpt"
-                  value={formData.excerpt}
-                  onChange={handleInputChange}
-                  rows={3}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Brief description of the page"
-                />
-              </div>
+              {!isFullHTML && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Excerpt
+                  </label>
+                  <textarea
+                    name="excerpt"
+                    value={formData.excerpt}
+                    onChange={handleInputChange}
+                    rows={3}
+                    className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Brief description of the page"
+                  />
+                </div>
+              )}
 
-              <div>
+              <div ref={customCodeSectionRef}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="block text-sm font-medium text-gray-700">
-                    Content
+                    {isFullHTML ? (
+                      <span className="flex items-center gap-2">
+                        <span>Custom HTML Code</span>
+                        <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-semibold rounded">
+                          Full HTML
+                        </span>
+                      </span>
+                    ) : (
+                      "Content"
+                    )}
                   </label>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleEditorModeChange("rich")}
-                      className={`px-3 py-1 text-sm rounded-lg transition ${
-                        editorMode === "rich"
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
-                    >
-                      Rich Text
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleEditorModeChange("block")}
-                      className={`px-3 py-1 text-sm rounded-lg transition ${
-                        editorMode === "block"
-                          ? "bg-blue-600 text-white"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
-                    >
-                      Block Editor
-                    </button>
+                    {/* Hide Rich Text/Block Editor tabs completely for Full HTML */}
+                    {!isFullHTML && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleEditorModeChange("rich")}
+                          className={`px-3 py-1 text-sm rounded-lg transition ${
+                            editorMode === "rich"
+                              ? "bg-blue-600 text-white"
+                              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                          }`}
+                          title="Rich text editor with formatting toolbar"
+                        >
+                          Rich Text
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleEditorModeChange("block")}
+                          className={`px-3 py-1 text-sm rounded-lg transition ${
+                            editorMode === "block"
+                              ? "bg-blue-600 text-white"
+                              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                          }`}
+                          title="Drag-and-drop block editor"
+                        >
+                          Block Editor
+                        </button>
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleEditorModeChange("code")}
                       className={`px-3 py-1 text-sm rounded-lg transition ${
                         editorMode === "code"
-                          ? "bg-blue-600 text-white"
+                          ? "bg-purple-600 text-white font-semibold"
                           : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                       }`}
+                      title="Custom Code editor - preserves all HTML, CSS, and JavaScript"
                     >
-                      Custom Code
+                      {isFullHTML
+                        ? "✨ Full HTML Editor (Safe Mode)"
+                        : "Custom Code"}
                     </button>
+
+                    {/* Extract CSS/JS Button - only show when in Code mode with full HTML */}
+                    {editorMode === "code" &&
+                      isFullHTMLDocument(formData.content) && (
+                        <button
+                          type="button"
+                          onClick={handleExtractCSSJS}
+                          className="ml-2 px-3 py-1 text-sm rounded-lg transition bg-green-600 text-white hover:bg-green-700 flex items-center gap-1"
+                          title="Extract CSS and JavaScript into separate Advanced Settings fields"
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                            />
+                          </svg>
+                          Extract CSS/JS
+                        </button>
+                      )}
                   </div>
                 </div>
+                {editorMode === "rich" && (
+                  <div className="mb-2 flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <svg
+                      className="w-5 h-5 text-blue-600 flex-shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <p className="text-xs text-blue-800">
+                      <strong>Tip:</strong> Click "Custom Code" tab to view and
+                      edit the raw HTML/CSS/JS code of your content
+                    </p>
+                  </div>
+                )}
+                {editorMode === "code" && (
+                  <div className="mb-2 flex items-center gap-2 bg-purple-50 border border-purple-200 rounded-lg p-3">
+                    <svg
+                      className="w-5 h-5 text-purple-600 flex-shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+                      />
+                    </svg>
+                    <p className="text-xs text-purple-800">
+                      <strong>Custom Code Mode:</strong> Edit the raw HTML, CSS,
+                      and JavaScript. Changes here will appear in Rich Text
+                      mode.
+                    </p>
+                  </div>
+                )}
 
-                {editorMode === "rich" ? (
+                {editorMode === "rich" && !isFullHTML ? (
                   <div className="border border-gray-300 rounded-lg overflow-hidden">
                     <ReactQuill
                       theme="snow"
@@ -475,7 +926,7 @@ export default function PageForm() {
                       style={{ minHeight: "300px" }}
                     />
                   </div>
-                ) : editorMode === "block" ? (
+                ) : editorMode === "block" && !isFullHTML ? (
                   <BlockEditor
                     value={
                       Array.isArray(formData.content) ? formData.content : []
@@ -499,19 +950,21 @@ export default function PageForm() {
                 )}
               </div>
 
-              <div>
-                <ImageUpload
-                  label="Featured Image"
-                  name="featured_image"
-                  value={formData.featured_image}
-                  onChange={(value) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      featured_image: value,
-                    }))
-                  }
-                />
-              </div>
+              {!isFullHTML && (
+                <div>
+                  <ImageUpload
+                    label="Featured Image"
+                    name="featured_image"
+                    value={formData.featured_image}
+                    onChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        featured_image: value,
+                      }))
+                    }
+                  />
+                </div>
+              )}
             </div>
           </div>
 
@@ -639,6 +1092,11 @@ export default function PageForm() {
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">
               SEO Settings
+              {isFullHTML && (
+                <span className="ml-2 text-xs font-normal text-gray-500">
+                  (Optional - can use meta tags in HTML)
+                </span>
+              )}
             </h2>
 
             <div className="space-y-4">
@@ -687,9 +1145,20 @@ export default function PageForm() {
           </div>
 
           {/* Advanced Settings */}
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div
+            className={`rounded-lg shadow-sm p-6 ${
+              isFullHTML
+                ? "bg-gradient-to-br from-purple-50 to-indigo-50 border-2 border-purple-200"
+                : "bg-white"
+            }`}
+          >
             <h2 className="text-lg font-semibold text-gray-900 mb-4">
               Advanced Settings
+              {isFullHTML && (
+                <span className="ml-2 text-sm font-normal text-purple-600">
+                  ✨ Use "Extract CSS/JS" to populate these
+                </span>
+              )}
             </h2>
 
             <div className="space-y-4">
@@ -765,6 +1234,10 @@ export default function PageForm() {
                 content={formData.content}
                 title={formData.title}
                 template={formData.template}
+                customCSS={formData.custom_css}
+                customJS={formData.custom_js}
+                headScripts={formData.head_scripts}
+                bodyScripts={formData.body_scripts}
                 onClose={() => setShowPreview(false)}
                 showTitle={true}
                 pageTitle={formData.title || "Untitled Page"}
