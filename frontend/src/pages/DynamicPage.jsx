@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import api from "../utils/api";
 import { blocksToHTML, isFullHTMLDocument } from "../utils/blocksToHTML";
@@ -14,6 +14,25 @@ export default function DynamicPage() {
   const [page, setPage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const iframeRef = useRef(null);
+  const headNodesRef = useRef([]);
+  const bodyNodesRef = useRef([]);
+
+  // Auto-resize iframe to fit content
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data.type === "iframe-resize" && iframeRef.current) {
+        const height = event.data.height;
+        if (height > 0) {
+          iframeRef.current.style.height = height + "px";
+          console.log("📏 Iframe resized to:", height + "px");
+        }
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
 
   // Load Tailwind CDN dynamically
   useEffect(() => {
@@ -33,6 +52,46 @@ export default function DynamicPage() {
   useEffect(() => {
     fetchPage();
   }, [slug]);
+
+  // Inject head/body scripts for non-full-HTML pages and clean them up on change/unmount
+  useEffect(() => {
+    if (page?.isFullHTML) return; // Full HTML pages manage their own head/body
+
+    // Remove any previously injected nodes to avoid duplicates
+    headNodesRef.current.forEach((node) => node.remove());
+    headNodesRef.current = [];
+    bodyNodesRef.current.forEach((node) => node.remove());
+    bodyNodesRef.current = [];
+
+    if (page?.head_scripts) {
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = page.head_scripts;
+      while (wrapper.firstChild) {
+        const node = wrapper.firstChild;
+        wrapper.removeChild(node);
+        document.head.appendChild(node);
+        headNodesRef.current.push(node);
+      }
+    }
+
+    if (page?.body_scripts) {
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = page.body_scripts;
+      while (wrapper.firstChild) {
+        const node = wrapper.firstChild;
+        wrapper.removeChild(node);
+        document.body.appendChild(node);
+        bodyNodesRef.current.push(node);
+      }
+    }
+
+    return () => {
+      headNodesRef.current.forEach((node) => node.remove());
+      headNodesRef.current = [];
+      bodyNodesRef.current.forEach((node) => node.remove());
+      bodyNodesRef.current = [];
+    };
+  }, [page?.head_scripts, page?.body_scripts, page?.isFullHTML]);
 
   const fetchPage = async () => {
     try {
@@ -77,7 +136,87 @@ export default function DynamicPage() {
         isFullHTML: pageData.isFullHTML,
         template: pageData.template,
         contentLength: pageData.content?.length,
+        customCSSLength: pageData.custom_css?.length,
+        customJSLength: pageData.custom_js?.length,
+        hasCustomCSS: !!pageData.custom_css,
+        hasCustomJS: !!pageData.custom_js,
       });
+
+      // For full HTML pages, inject a script to auto-resize the iframe
+      if (pageData.isFullHTML && pageData.content) {
+        // Inject head_scripts and body_scripts into the full HTML document
+        let modifiedContent = pageData.content;
+        
+        // Inject head_scripts before </head>
+        if (pageData.head_scripts) {
+          const headCloseTag = modifiedContent.toLowerCase().indexOf('</head>');
+          if (headCloseTag !== -1) {
+            modifiedContent = 
+              modifiedContent.substring(0, headCloseTag) +
+              '\n' + pageData.head_scripts + '\n' +
+              modifiedContent.substring(headCloseTag);
+          }
+        }
+        
+        // Inject body_scripts before </body>
+        if (pageData.body_scripts) {
+          const bodyCloseTag = modifiedContent.toLowerCase().lastIndexOf('</body>');
+          if (bodyCloseTag !== -1) {
+            modifiedContent = 
+              modifiedContent.substring(0, bodyCloseTag) +
+              '\n' + pageData.body_scripts + '\n' +
+              modifiedContent.substring(bodyCloseTag);
+          }
+        }
+        
+        const resizeScript = `
+          <script>
+            (function() {
+              function sendHeight() {
+                const height = Math.max(
+                  document.body.scrollHeight,
+                  document.documentElement.scrollHeight,
+                  document.body.offsetHeight,
+                  document.documentElement.offsetHeight,
+                  document.body.clientHeight,
+                  document.documentElement.clientHeight
+                );
+                window.parent.postMessage({ type: 'iframe-resize', height: height }, '*');
+                console.log('📏 Sending height:', height);
+              }
+              
+              // Send height on load
+              if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', sendHeight);
+              } else {
+                sendHeight();
+              }
+              
+              // Send height after images load
+              window.addEventListener('load', function() {
+                setTimeout(sendHeight, 100);
+                setTimeout(sendHeight, 500);
+                setTimeout(sendHeight, 1000);
+              });
+              
+              // Observe DOM changes
+              const observer = new MutationObserver(sendHeight);
+              observer.observe(document.body, { childList: true, subtree: true });
+            })();
+          </script>
+        `;
+
+        // Inject the resize script before closing body tag
+        if (modifiedContent.includes("</body>")) {
+          modifiedContent = modifiedContent.replace(
+            "</body>",
+            resizeScript + "</body>",
+          );
+        }
+        
+        // Update the page content with all injected scripts
+        pageData.content = modifiedContent;
+      }
 
       setPage(pageData);
     } catch (err) {
@@ -112,65 +251,50 @@ export default function DynamicPage() {
         keywords={page.meta_keywords}
         canonicalUrl={page.canonical_url}
         customCSS={page.custom_css}
-        includePreviewStyles={true}
+        includePreviewStyles={!page.isFullHTML}
       />
 
-      {/* Header Navigation */}
-      <Header />
+      {/* Inject custom CSS in head if page has it */}
+      {page.custom_css && (
+        <style dangerouslySetInnerHTML={{ __html: page.custom_css }} />
+      )}
 
-      {/* Add padding top to account for fixed header */}
-      <div style={{ paddingTop: "80px" }}>
-        {/* Page Content */}
-        {page.isFullHTML ? (
-          // Full HTML document - render in iframe
-          // Note: Shortcodes won't work in full HTML/iframe mode
-          // To use shortcodes, use the Blank template instead
-          <div>
-            {parseShortcodes(page.content).components.length > 0 && (
-              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <svg
-                      className="h-5 w-5 text-yellow-400"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm text-yellow-700">
-                      <strong>Shortcodes detected but not rendered:</strong>{" "}
-                      This page uses full HTML mode. Shortcodes don't work in
-                      iframe-rendered pages. To use shortcodes like [form
-                      id="4"], please change the page template to "Blank" in the
-                      page settings.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-            <iframe
-              srcDoc={page.content}
-              style={{
-                width: "100%",
-                minHeight: "100vh",
-                border: "none",
-                display: "block",
-              }}
-              sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"
-              title={page.title}
-            />
-          </div>
-        ) : (
+      {/* Header Navigation - hide for full HTML pages and blank template */}
+      {!page.isFullHTML && page.template !== "blank" && <Header />}
+
+      {/* Page Content */}
+      {page.isFullHTML ? (
+        // Full HTML document - render in iframe for proper isolation
+        <iframe
+          ref={iframeRef}
+          srcDoc={page.content}
+          style={{
+            width: "100%",
+            height: "100vh",
+            border: "none",
+            display: "block",
+          }}
+          title={page.title}
+        />
+      ) : page.template === "blank" ? (
+        // Blank template - no header, no padding, just content with custom CSS/JS
+        <div className="dynamic-page">
+          <ContentRenderer
+            content={
+              Array.isArray(page.content)
+                ? blocksToHTML(page.content)
+                : page.content
+            }
+            className="page-content-wrapper"
+          />
+        </div>
+      ) : (
+        // Regular page content with header padding
+        <div style={{ paddingTop: "80px" }}>
           <div className="dynamic-page">
             {/* Render based on template */}
-            {page.template === "blank" || page.template === "custom" ? (
-              // Blank/Custom template - render content as-is without wrappers
+            {page.template === "custom" ? (
+              // Custom template - render content as-is without wrappers
               <ContentRenderer
                 content={
                   Array.isArray(page.content)
@@ -231,11 +355,11 @@ export default function DynamicPage() {
               </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Custom JavaScript */}
-      {!page.isFullHTML && page.custom_js && (
+      {page.custom_js && (
         <script
           type="text/javascript"
           dangerouslySetInnerHTML={{ __html: page.custom_js }}

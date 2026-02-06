@@ -276,10 +276,13 @@ export default function PageList() {
         <div className="flex gap-2">
           <Link
             to="/admin/pages/ordering"
-            className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition text-center whitespace-nowrap shadow-md relative z-10 flex items-center gap-2"
+            className="inline-flex items-center gap-2 px-6 py-2 rounded-lg font-medium text-white shadow-md relative z-10 whitespace-nowrap transition"
+            style={{ backgroundColor: '#9333EA' }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#7E22CE'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#9333EA'}
           >
             <svg
-              className="w-4 h-4"
+              className="w-4 h-4 flex-shrink-0"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -291,7 +294,7 @@ export default function PageList() {
                 d="M4 8h16M4 16h16"
               />
             </svg>
-            <span>Menu Order</span>
+            <span className="font-semibold">Menu Order</span>
           </Link>
           <Link
             to="/admin/pages/create"
