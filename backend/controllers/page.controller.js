@@ -137,7 +137,7 @@ exports.getPageBySlug = async (req, res) => {
 
     // Process shortcodes in content for full HTML pages
     const pageData = page.toJSON();
-    if (pageData.content && typeof pageData.content === 'string') {
+    if (pageData.content && typeof pageData.content === "string") {
       // Check if it's full HTML (starts with <!DOCTYPE or <html)
       const isFullHTML = /^\s*<!DOCTYPE|^\s*<html/i.test(pageData.content);
       if (isFullHTML) {
@@ -173,6 +173,7 @@ exports.createPage = async (req, res) => {
       is_homepage,
       show_in_menu,
       hide_title,
+      show_header,
       menu_order,
       parent_id,
       meta_title,
@@ -194,7 +195,7 @@ exports.createPage = async (req, res) => {
     if (is_homepage) {
       await Page.update(
         { is_homepage: false },
-        { where: { is_homepage: true } }
+        { where: { is_homepage: true } },
       );
     }
 
@@ -215,6 +216,7 @@ exports.createPage = async (req, res) => {
       is_homepage: is_homepage || false,
       show_in_menu: show_in_menu !== undefined ? show_in_menu : true,
       hide_title: hide_title === true,
+      show_header: show_header !== false,
       menu_order: menu_order || 0,
       parent_id: parent_id || null,
       meta_title,
@@ -249,6 +251,7 @@ exports.updatePage = async (req, res) => {
       is_homepage,
       show_in_menu,
       hide_title,
+      show_header,
       menu_order,
       parent_id,
       meta_title,
@@ -277,7 +280,7 @@ exports.updatePage = async (req, res) => {
     if (is_homepage && !page.is_homepage) {
       await Page.update(
         { is_homepage: false },
-        { where: { is_homepage: true } }
+        { where: { is_homepage: true } },
       );
     }
 
@@ -298,6 +301,7 @@ exports.updatePage = async (req, res) => {
       is_homepage,
       show_in_menu,
       hide_title: hide_title === true,
+      show_header: show_header !== undefined ? show_header : page.show_header,
       menu_order,
       parent_id,
       meta_title,

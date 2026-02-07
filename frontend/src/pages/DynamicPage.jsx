@@ -23,9 +23,12 @@ export default function DynamicPage() {
     const handleMessage = (event) => {
       if (event.data.type === "iframe-resize" && iframeRef.current) {
         const height = event.data.height;
+        console.log("📏 Received height from iframe:", height + "px");
         if (height > 0) {
-          iframeRef.current.style.height = height + "px";
-          console.log("📏 Iframe resized to:", height + "px");
+          // Add some padding to prevent scroll issues
+          const adjustedHeight = height + 10;
+          iframeRef.current.style.height = adjustedHeight + "px";
+          console.log("📏 Iframe resized to:", adjustedHeight + "px");
         }
       }
     };
@@ -121,11 +124,22 @@ export default function DynamicPage() {
         return;
       }
 
-      // Check if content is a complete HTML document
+      // Check if content is a complete HTML document OR has extracted CSS/JS (body-only full HTML)
       const isFullHTML = isFullHTMLDocument(pageData.content);
-      console.log("🔍 Is Full HTML:", isFullHTML);
+      const hasExtractedStyles =
+        pageData.custom_css && pageData.custom_css.length > 1000;
+      const hasClassBasedContent =
+        pageData.content &&
+        (pageData.content.match(/class="/g) || []).length > 5;
+      const isBodyOnlyFullHTML = hasExtractedStyles && hasClassBasedContent;
 
-      if (isFullHTML) {
+      console.log("🔍 Is Full HTML:", isFullHTML);
+      console.log("🔍 Is Body-Only Full HTML:", isBodyOnlyFullHTML, {
+        hasExtractedStyles,
+        hasClassBasedContent,
+      });
+
+      if (isFullHTML || isBodyOnlyFullHTML) {
         // It's a full HTML document - override template to blank
         pageData.template = "custom-html";
         pageData.isFullHTML = true;
@@ -144,31 +158,68 @@ export default function DynamicPage() {
 
       // For full HTML pages, inject a script to auto-resize the iframe
       if (pageData.isFullHTML && pageData.content) {
-        // Inject head_scripts and body_scripts into the full HTML document
         let modifiedContent = pageData.content;
-        
-        // Inject head_scripts before </head>
-        if (pageData.head_scripts) {
-          const headCloseTag = modifiedContent.toLowerCase().indexOf('</head>');
-          if (headCloseTag !== -1) {
-            modifiedContent = 
-              modifiedContent.substring(0, headCloseTag) +
-              '\n' + pageData.head_scripts + '\n' +
-              modifiedContent.substring(headCloseTag);
+
+        // Check if this is body-only HTML (no DOCTYPE/HTML tags) that needs reconstruction
+        const isBodyOnly =
+          !modifiedContent.toLowerCase().includes("<!doctype") &&
+          !modifiedContent.toLowerCase().includes("<html");
+
+        if (isBodyOnly && pageData.custom_css) {
+          // Reconstruct complete HTML document with extracted CSS
+          console.log(
+            "🔧 Reconstructing full HTML from body-only content with extracted CSS",
+          );
+          modifiedContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${pageData.title || "Page"}</title>
+  <style>
+${pageData.custom_css}
+  </style>
+  ${pageData.head_scripts || ""}
+</head>
+<body>
+${pageData.content}
+${pageData.custom_js ? `<script>${pageData.custom_js}</script>` : ""}
+${pageData.body_scripts || ""}
+</body>
+</html>`;
+        } else {
+          // Complete HTML document - just inject tracking scripts
+          // Inject head_scripts before </head>
+          if (pageData.head_scripts) {
+            const headCloseTag = modifiedContent
+              .toLowerCase()
+              .indexOf("</head>");
+            if (headCloseTag !== -1) {
+              modifiedContent =
+                modifiedContent.substring(0, headCloseTag) +
+                "\n" +
+                pageData.head_scripts +
+                "\n" +
+                modifiedContent.substring(headCloseTag);
+            }
+          }
+
+          // Inject body_scripts before </body>
+          if (pageData.body_scripts) {
+            const bodyCloseTag = modifiedContent
+              .toLowerCase()
+              .lastIndexOf("</body>");
+            if (bodyCloseTag !== -1) {
+              modifiedContent =
+                modifiedContent.substring(0, bodyCloseTag) +
+                "\n" +
+                pageData.body_scripts +
+                "\n" +
+                modifiedContent.substring(bodyCloseTag);
+            }
           }
         }
-        
-        // Inject body_scripts before </body>
-        if (pageData.body_scripts) {
-          const bodyCloseTag = modifiedContent.toLowerCase().lastIndexOf('</body>');
-          if (bodyCloseTag !== -1) {
-            modifiedContent = 
-              modifiedContent.substring(0, bodyCloseTag) +
-              '\n' + pageData.body_scripts + '\n' +
-              modifiedContent.substring(bodyCloseTag);
-          }
-        }
-        
+
         const resizeScript = `
           <script>
             (function() {
@@ -213,7 +264,7 @@ export default function DynamicPage() {
             resizeScript + "</body>",
           );
         }
-        
+
         // Update the page content with all injected scripts
         pageData.content = modifiedContent;
       }
@@ -242,7 +293,9 @@ export default function DynamicPage() {
   }
 
   return (
-    <>
+    <div
+      style={page.isFullHTML ? { margin: 0, padding: 0, lineHeight: 0 } : {}}
+    >
       <PageSEO
         title={page.title}
         metaTitle={page.meta_title}
@@ -261,21 +314,46 @@ export default function DynamicPage() {
 
       {/* Header Navigation - hide for full HTML pages and blank template */}
       {!page.isFullHTML && page.template !== "blank" && <Header />}
+      {/* Show header if explicitly enabled for full HTML pages */}
+      {(() => {
+        console.log("🔍 Header Check:", {
+          isFullHTML: page.isFullHTML,
+          show_header: page.show_header,
+          template: page.template,
+          shouldShowHeader: page.isFullHTML && page.show_header,
+        });
+        return page.isFullHTML && page.show_header && <Header />;
+      })()}
 
       {/* Page Content */}
       {page.isFullHTML ? (
         // Full HTML document - render in iframe for proper isolation
-        <iframe
-          ref={iframeRef}
-          srcDoc={page.content}
+        <div
           style={{
-            width: "100%",
-            height: "100vh",
-            border: "none",
-            display: "block",
+            margin: 0,
+            padding: 0,
+            background: "transparent",
+            lineHeight: 0,
+            fontSize: 0,
           }}
-          title={page.title}
-        />
+        >
+          <iframe
+            ref={iframeRef}
+            srcDoc={page.content}
+            style={{
+              width: "100%",
+              minHeight: "500px",
+              border: "none",
+              display: "block",
+              overflow: "hidden",
+              margin: 0,
+              padding: 0,
+              verticalAlign: "bottom",
+            }}
+            title={page.title}
+            scrolling="no"
+          />
+        </div>
       ) : page.template === "blank" ? (
         // Blank template - no header, no padding, just content with custom CSS/JS
         <div className="dynamic-page">
@@ -365,6 +443,6 @@ export default function DynamicPage() {
           dangerouslySetInnerHTML={{ __html: page.custom_js }}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -42,6 +42,7 @@ export default function PageForm() {
     is_homepage: false,
     show_in_menu: true,
     hide_title: false,
+    show_header: true,
     menu_order: 0,
     parent_id: null,
     meta_title: "",
@@ -717,9 +718,9 @@ ${
                     </span>
                   </div>
                   <p className="text-yellow-200 text-sm mt-3 font-medium">
-                    💡 <strong className="text-yellow-300">Tip:</strong> Use the "Extract CSS/JS" button to
-                    separate styles and scripts into Advanced Settings fields
-                    for better organization.
+                    💡 <strong className="text-yellow-300">Tip:</strong> Use the
+                    "Extract CSS/JS" button to separate styles and scripts into
+                    Advanced Settings fields for better organization.
                   </p>
                 </div>
               </div>
@@ -904,9 +905,11 @@ ${
                       />
                     </svg>
                     <p className="text-xs text-gray-700 font-medium">
-                      <strong className="text-gray-900">Custom Code Mode:</strong> Edit the raw HTML, CSS,
-                      and JavaScript. Changes here will appear in Rich Text
-                      mode.
+                      <strong className="text-gray-900">
+                        Custom Code Mode:
+                      </strong>{" "}
+                      Edit the raw HTML, CSS, and JavaScript. Changes here will
+                      appear in Rich Text mode.
                     </p>
                   </div>
                 )}
@@ -1072,6 +1075,24 @@ ${
                 />
                 <span className="text-sm text-gray-700">
                   Hide page title on frontend
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="show_header"
+                  checked={formData.show_header !== false}
+                  onChange={handleInputChange}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm text-gray-700">
+                  Show header & navigation menu
+                  {isFullHTML && (
+                    <span className="text-purple-600 font-medium ml-1">
+                      (Full HTML)
+                    </span>
+                  )}
                 </span>
               </label>
 

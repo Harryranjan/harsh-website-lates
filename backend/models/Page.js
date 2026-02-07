@@ -50,6 +50,10 @@ const Page = sequelize.define(
       type: DataTypes.BOOLEAN,
       defaultValue: false,
     },
+    show_header: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: true,
+    },
     menu_order: {
       type: DataTypes.INTEGER,
       defaultValue: 0,
@@ -109,7 +113,7 @@ const Page = sequelize.define(
     underscored: true,
     createdAt: "created_at",
     updatedAt: "updated_at",
-  }
+  },
 );
 
 module.exports = Page;
