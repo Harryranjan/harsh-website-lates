@@ -92,10 +92,10 @@ export default function PageList() {
 
       // Calculate stats
       const published = response.data.pages.filter(
-        (p) => p.status === "published"
+        (p) => p.status === "published",
       ).length;
       const draft = response.data.pages.filter(
-        (p) => p.status === "draft"
+        (p) => p.status === "draft",
       ).length;
       setStats({
         total: response.data.totalCount,
@@ -182,24 +182,24 @@ export default function PageList() {
     try {
       if (bulkAction === "delete") {
         await Promise.all(
-          selectedPages.map((id) => api.delete(`/pages/${id}`))
+          selectedPages.map((id) => api.delete(`/pages/${id}`)),
         );
       } else if (bulkAction === "publish") {
         await Promise.all(
           selectedPages.map((id) =>
-            api.put(`/pages/${id}`, { status: "published" })
-          )
+            api.put(`/pages/${id}`, { status: "published" }),
+          ),
         );
       } else if (bulkAction === "draft") {
         await Promise.all(
           selectedPages.map((id) =>
-            api.put(`/pages/${id}`, { status: "draft" })
-          )
+            api.put(`/pages/${id}`, { status: "draft" }),
+          ),
         );
       } else if (bulkAction.startsWith("template-")) {
         const template = bulkAction.replace("template-", "");
         await Promise.all(
-          selectedPages.map((id) => api.put(`/pages/${id}`, { template }))
+          selectedPages.map((id) => api.put(`/pages/${id}`, { template })),
         );
       }
 
@@ -277,9 +277,13 @@ export default function PageList() {
           <Link
             to="/admin/pages/ordering"
             className="inline-flex items-center gap-2 px-6 py-2 rounded-lg font-medium text-white shadow-md relative z-10 whitespace-nowrap transition"
-            style={{ backgroundColor: '#9333EA' }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#7E22CE'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#9333EA'}
+            style={{ backgroundColor: "#9333EA" }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.backgroundColor = "#7E22CE")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.backgroundColor = "#9333EA")
+            }
           >
             <svg
               className="w-4 h-4 flex-shrink-0"

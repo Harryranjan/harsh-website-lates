@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expert Spine Care | Pain Therapy & Rehab Centre</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&family=Lora:wght@400;500;600&family=Outfit:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #1a4d2e;
+        --primary-light: #2d6a4f;
+        --primary-dark: #0d2618;
+        --accent: #c89968;
+        --accent-light: #e6c9a8;
+        --accent-dark: #a67c52;
+        --bg: #faf8f5;
+        --bg-alt: #f5f2ed;
+        --text: #2c3e3d;
+        --text-light: #5a6f6d;
+        --white: #ffffff;
+        --shadow: rgba(26, 77, 46, 0.08);
+        --shadow-strong: rgba(26, 77, 46, 0.15);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Outfit", sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      /* Hero Section */
+      .hero {
+        position: relative;
+        min-height: 70vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(
+          135deg,
+          var(--primary-dark) 0%,
+          var(--primary) 50%,
+          var(--primary-light) 100%
+        );
+        overflow: hidden;
+        padding: 4rem 2rem;
+      }
+
+      .hero::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background:
+          radial-gradient(
+            circle at 20% 80%,
+            rgba(200, 153, 104, 0.15) 0%,
+            transparent 50%
+          ),
+          radial-gradient(
+            circle at 80% 20%,
+            rgba(255, 255, 255, 0.08) 0%,
+            transparent 50%
+          );
+        animation: pulseGlow 8s ease-in-out infinite;
+      }
+
+      @keyframes pulseGlow {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.8;
+        }
+      }
+
+      .hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        max-width: 900px;
+      }
+
+      .hero-label {
+        font-family: "Lora", serif;
+        font-size: 0.95rem;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 1.5rem;
+        font-weight: 500;
+      }
+
+      .hero h1 {
+        font-family: "Playfair Display", serif;
+        font-size: clamp(2.5rem, 6vw, 4.5rem);
+        font-weight: 800;
+        color: var(--white);
+        margin-bottom: 1.5rem;
+        line-height: 1.1;
+      }
+
+      .hero-subtitle {
+        font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+        color: rgba(255, 255, 255, 0.95);
+        margin-bottom: 1.5rem;
+        font-weight: 400;
+      }
+
+      .hero-description {
+        font-size: clamp(1rem, 2vw, 1.1rem);
+        color: rgba(255, 255, 255, 0.88);
+        max-width: 700px;
+        margin: 0 auto 1.5rem;
+        line-height: 1.8;
+      }
+
+      .hero-cta {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 2rem;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1.1rem 2.5rem;
+        font-family: "Outfit", sans-serif;
+        font-size: 1rem;
+        font-weight: 500;
+        text-decoration: none;
+        border-radius: 50px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: none;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--white);
+        box-shadow: 0 8px 25px rgba(200, 153, 104, 0.4);
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-dark);
+        transform: translateY(-3px);
+        box-shadow: 0 12px 35px rgba(200, 153, 104, 0.5);
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: var(--white);
+        border: 2px solid var(--white);
+      }
+
+      .btn-secondary:hover {
+        background: var(--white);
+        color: var(--primary);
+        transform: translateY(-3px);
+      }
+
+      /* Section Styling */
+      .section {
+        padding: 4rem 2rem;
+        position: relative;
+      }
+
+      .section.alt-bg {
+        background: var(--white);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .section-header {
+        text-align: center;
+        margin-bottom: 3rem;
+      }
+
+      .section-label {
+        font-family: "Lora", serif;
+        font-size: 0.9rem;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 1rem;
+        font-weight: 500;
+        display: inline-block;
+      }
+
+      .section-title {
+        font-family: "Playfair Display", serif;
+        font-size: clamp(2rem, 4vw, 3rem);
+        color: var(--primary);
+        margin-bottom: 1rem;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .section-description {
+        font-size: 1.1rem;
+        color: var(--text-light);
+        max-width: 750px;
+        margin: 0 auto;
+        line-height: 1.8;
+      }
+
+      /* Conditions Grid */
+      .conditions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 2rem;
+        margin-top: 2rem;
+      }
+
+      .condition-card {
+        background: var(--white);
+        padding: 2rem;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px var(--shadow);
+        transition: all 0.3s ease;
+        border-left: 4px solid var(--accent);
+      }
+
+      .condition-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 40px var(--shadow-strong);
+      }
+
+      .condition-card h3 {
+        font-family: "Lora", serif;
+        font-size: 1.4rem;
+        color: var(--primary);
+        margin-bottom: 0.8rem;
+        font-weight: 600;
+      }
+
+      .condition-card p {
+        color: var(--text-light);
+        font-size: 1rem;
+        line-height: 1.6;
+      }
+
+      /* Treatment Grid */
+      .treatment-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 2.5rem;
+        margin-top: 3rem;
+      }
+
+      .treatment-card {
+        background: var(--bg);
+        padding: 2.5rem 2rem;
+        border-radius: 20px;
+        box-shadow: 0 8px 30px var(--shadow);
+        transition: all 0.3s ease;
+        border-top: 4px solid var(--accent);
+      }
+
+      .treatment-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 50px var(--shadow-strong);
+      }
+
+      .treatment-icon {
+        width: 65px;
+        height: 65px;
+        background: linear-gradient(
+          135deg,
+          var(--primary),
+          var(--primary-light)
+        );
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        font-size: 1.8rem;
+        transition: transform 0.3s ease;
+      }
+
+      .treatment-card:hover .treatment-icon {
+        transform: rotate(15deg) scale(1.1);
+      }
+
+      .treatment-card h3 {
+        font-family: "Playfair Display", serif;
+        font-size: 1.7rem;
+        color: var(--primary);
+        margin-bottom: 1rem;
+        font-weight: 700;
+      }
+
+      .treatment-card > p {
+        color: var(--text-light);
+        margin-bottom: 1.5rem;
+        line-height: 1.7;
+      }
+
+      .treatment-card ul {
+        list-style: none;
+        padding: 0;
+      }
+
+      .treatment-card li {
+        padding: 0.6rem 0;
+        padding-left: 1.8rem;
+        position: relative;
+        color: var(--text);
+      }
+
+      .treatment-card li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+
+      /* Benefits Section */
+      .benefits {
+        background: linear-gradient(
+          135deg,
+          var(--primary-dark) 0%,
+          var(--primary) 100%
+        );
+        color: var(--white);
+      }
+
+      .benefits .section-label {
+        color: var(--accent-light);
+      }
+
+      .benefits .section-title {
+        color: var(--white);
+      }
+
+      .benefits-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+        gap: 2.5rem;
+        margin-top: 3rem;
+      }
+
+      .benefit-item {
+        text-align: center;
+        padding: 2rem;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 16px;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.3s ease;
+      }
+
+      .benefit-item:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateY(-8px);
+      }
+
+      .benefit-icon {
+        width: 80px;
+        height: 80px;
+        background: rgba(200, 153, 104, 0.25);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        font-size: 2.2rem;
+        transition: all 0.3s ease;
+      }
+
+      .benefit-item:hover .benefit-icon {
+        background: var(--accent);
+        transform: scale(1.1);
+      }
+
+      .benefit-item h3 {
+        font-family: "Lora", serif;
+        font-size: 1.4rem;
+        margin-bottom: 0.8rem;
+        font-weight: 600;
+      }
+
+      .benefit-item p {
+        color: rgba(255, 255, 255, 0.85);
+        line-height: 1.6;
+      }
+
+      /* CTA Section */
+      .cta-section {
+        background: linear-gradient(
+          135deg,
+          var(--accent-dark) 0%,
+          var(--accent) 50%,
+          var(--accent-light) 100%
+        );
+        color: var(--white);
+        text-align: center;
+        padding: 4rem 2rem;
+      }
+
+      .cta-content {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+
+      .cta-section h2 {
+        font-family: "Playfair Display", serif;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        margin-bottom: 1.2rem;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .cta-section p {
+        font-size: 1.2rem;
+        margin-bottom: 2.5rem;
+        line-height: 1.6;
+      }
+
+      .cta-buttons {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .btn-cta {
+        background: var(--white);
+        color: var(--primary);
+        font-size: 1.05rem;
+        padding: 1.2rem 2.8rem;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+      }
+
+      .btn-cta:hover {
+        background: var(--bg);
+        transform: translateY(-4px);
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+      }
+
+      .btn-cta-secondary {
+        background: transparent;
+        color: var(--white);
+        border: 2px solid var(--white);
+        font-size: 1.05rem;
+        padding: 1.2rem 2.8rem;
+      }
+
+      .btn-cta-secondary:hover {
+        background: var(--white);
+        color: var(--accent);
+      }
+
+      /* Footer */
+      footer {
+        background: var(--primary-dark);
+        color: rgba(255, 255, 255, 0.8);
+        text-align: center;
+        padding: 2.5rem 2rem;
+      }
+
+      /* Responsive - Tablet */
+      @media (max-width: 1024px) {
+        .container {
+          max-width: 90%;
+        }
+
+        .conditions-grid,
+        .treatment-grid {
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+      }
+
+      /* Responsive - Mobile */
+      @media (max-width: 768px) {
+        .hero {
+          min-height: 60vh;
+          padding: 3rem 1.5rem;
+        }
+
+        .section {
+          padding: 3rem 1.5rem;
+        }
+
+        .conditions-grid,
+        .treatment-grid,
+        .benefits-grid {
+          grid-template-columns: 1fr;
+          gap: 1.5rem;
+        }
+
+        .condition-card,
+        .treatment-card,
+        .benefit-item {
+          padding: 1.5rem;
+        }
+
+        .hero-cta,
+        .cta-buttons {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 1rem;
+        }
+
+        .btn {
+          padding: 1rem 2rem;
+          font-size: 0.95rem;
+        }
+
+        .section-header {
+          margin-bottom: 2rem;
+        }
+      }
+
+      /* Responsive - Small Mobile */
+      @media (max-width: 480px) {
+        .hero {
+          min-height: auto;
+          padding: 2rem 1rem;
+        }
+
+        .section {
+          padding: 2rem 1rem;
+        }
+
+        .condition-card,
+        .treatment-card {
+          padding: 1.25rem;
+        }
+
+        .treatment-icon,
+        .benefit-icon {
+          width: 60px;
+          height: 60px;
+          font-size: 1.5rem;
+        }
+
+        .btn {
+          padding: 0.9rem 1.5rem;
+          font-size: 0.9rem;
+        }
+
+        .cta-section {
+          padding: 3rem 1rem;
+        }
+
+        footer {
+          padding: 2rem 1rem;
+          font-size: 0.9rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-content">
+        <div class="hero-label">Expert Spine Care</div>
+        <h1>Spine & Back Pain Therapy</h1>
+        <p class="hero-subtitle">
+          Comprehensive treatment for all types of spinal conditions and back
+          pain
+        </p>
+        <p class="hero-description">
+          Back pain is one of the most common health problems affecting millions
+          of people worldwide. At Pain Therapy & Rehab Centre, we specialize in
+          treating all types of spine and back pain conditions using advanced
+          physiotherapy techniques, manual therapy, and holistic approaches.
+        </p>
+        <p class="hero-description">
+          Our comprehensive spine care program addresses the root cause of your
+          pain, not just the symptoms, ensuring long-lasting relief and improved
+          quality of life.
+        </p>
+        <div class="hero-cta">
+          <a href="#cta" class="btn btn-primary">
+            <span>Book Appointment</span>
+          </a>
+          <a href="#conditions" class="btn btn-secondary">
+            <span>Learn More</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conditions Section -->
+    <section class="section" id="conditions">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">Conditions We Treat</div>
+          <h2 class="section-title">
+            Expert care for a wide range of spine and back conditions
+          </h2>
+        </div>
+
+        <div class="conditions-grid">
+          <div class="condition-card">
+            <h3>Lower Back Pain</h3>
+            <p>Acute and chronic lumbar pain affecting daily activities</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Sciatica</h3>
+            <p>Nerve pain radiating from lower back to leg</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Neck Pain</h3>
+            <p>Cervical pain and stiffness from poor posture or injury</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Herniated Disc</h3>
+            <p>Slipped or bulging disc causing nerve compression</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Cervical Spondylosis</h3>
+            <p>Age-related wear and tear of neck discs</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Spondylolisthesis</h3>
+            <p>Vertebra slipping out of position</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Spinal Stenosis</h3>
+            <p>Narrowing of spinal canal causing pressure</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Postural Back Pain</h3>
+            <p>Pain from poor posture or prolonged sitting</p>
+          </div>
+
+          <div class="condition-card">
+            <h3>Post-Surgery Rehab</h3>
+            <p>Recovery after spinal surgery procedures</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Treatment Approaches Section -->
+    <section class="section alt-bg" id="treatments">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">Our Treatment Approaches</div>
+          <h2 class="section-title">
+            Evidence-based therapies tailored to your condition
+          </h2>
+        </div>
+
+        <div class="treatment-grid">
+          <div class="treatment-card">
+            <div class="treatment-icon">🤲</div>
+            <h3>Manual Therapy</h3>
+            <p>
+              Hands-on techniques to mobilize joints and soft tissues, reduce
+              pain, and improve spinal mobility.
+            </p>
+            <ul>
+              <li>Spinal manipulation and mobilization</li>
+              <li>Soft tissue massage techniques</li>
+              <li>Myofascial release therapy</li>
+            </ul>
+          </div>
+
+          <div class="treatment-card">
+            <div class="treatment-icon">💪</div>
+            <h3>Exercise Therapy</h3>
+            <p>
+              Customized strengthening and flexibility exercises to support
+              spine health and prevent recurrence.
+            </p>
+            <ul>
+              <li>Core strengthening exercises</li>
+              <li>Spinal stabilization training</li>
+              <li>Flexibility and stretching programs</li>
+            </ul>
+          </div>
+
+          <div class="treatment-card">
+            <div class="treatment-icon">⚡</div>
+            <h3>Neurotherapy</h3>
+            <p>
+              Advanced nerve stimulation techniques to address nerve-related
+              back pain and sciatica.
+            </p>
+            <ul>
+              <li>Nerve mobilization techniques</li>
+              <li>Neural tissue management</li>
+              <li>Pain pathway modulation</li>
+            </ul>
+          </div>
+
+          <div class="treatment-card">
+            <div class="treatment-icon">🌿</div>
+            <h3>Acupressure & Sujok</h3>
+            <p>
+              Traditional healing techniques to relieve pain and promote natural
+              healing processes.
+            </p>
+            <ul>
+              <li>Targeted pressure point therapy</li>
+              <li>Energy meridian balancing</li>
+              <li>Natural pain relief methods</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benefits Section -->
+    <section class="section benefits" id="benefits">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-label">Benefits of Our Spine Care</div>
+          <h2 class="section-title">Transform Your Life with Expert Care</h2>
+        </div>
+
+        <div class="benefits-grid">
+          <div class="benefit-item">
+            <div class="benefit-icon">✨</div>
+            <h3>Pain Relief</h3>
+            <p>Significant reduction in back and neck pain</p>
+          </div>
+
+          <div class="benefit-item">
+            <div class="benefit-icon">🎯</div>
+            <h3>Improved Mobility</h3>
+            <p>Enhanced range of motion and flexibility</p>
+          </div>
+
+          <div class="benefit-item">
+            <div class="benefit-icon">🛡️</div>
+            <h3>Prevent Recurrence</h3>
+            <p>Strengthen spine to prevent future issues</p>
+          </div>
+
+          <div class="benefit-item">
+            <div class="benefit-icon">🌟</div>
+            <h3>Better Quality of Life</h3>
+            <p>Return to normal activities pain-free</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section" id="cta">
+      <div class="cta-content">
+        <h2>Ready to Get Relief from Back Pain?</h2>
+        <p>
+          Book your consultation today and start your journey to a pain-free
+          life
+        </p>
+        <div class="cta-buttons">
+          <a href="tel:8160754633" class="btn btn-cta">
+            <span>📞 Call: 8160754633</span>
+          </a>
+          <a
+            href="#"
+            class="btn btn-cta-secondary"
+            onclick="
+              alert('Booking form would open here');
+              return false;
+            "
+          >
+            <span>📅 Book Appointment</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer
+    <footer>
+      <p>&copy; 2024 Pain Therapy & Rehab Centre. All rights reserved.</p>
+    </footer> -->
+
+    <script>
+      // Smooth scroll for navigation links
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", function (e) {
+          e.preventDefault();
+          const target = document.querySelector(this.getAttribute("href"));
+          if (target) {
+            target.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

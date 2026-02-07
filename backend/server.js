@@ -59,19 +59,19 @@ Promise.all([connectDB(), connectRedis()])
       // Initialize email service (non-blocking)
       emailService.initialize().catch((err) => {
         console.log(
-          "⚠️  Email service initialization failed but continuing..."
+          "⚠️  Email service initialization failed but continuing...",
         );
       });
     } catch (err) {
       console.log(
-        "⚠️  Email service initialization skipped. Configure settings to enable emails."
+        "⚠️  Email service initialization skipped. Configure settings to enable emails.",
       );
     }
   })
   .catch((err) => {
     console.log("⚠️  Database connection failed. Server will run without DB.");
     console.log(
-      "💡 Please configure MySQL and update .env file to enable database features."
+      "💡 Please configure MySQL and update .env file to enable database features.",
     );
   });
 
@@ -80,7 +80,7 @@ app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
     contentSecurityPolicy: false, // Disable CSP for now to allow images
-  })
+  }),
 );
 
 // CORS configuration - Allow multiple origins for development
@@ -108,7 +108,7 @@ app.use(
       }
     },
     credentials: true,
-  })
+  }),
 );
 
 // Enable gzip compression for all responses
@@ -122,15 +122,15 @@ app.use(
       }
       return compression.filter(req, res);
     },
-  })
+  }),
 );
 
 // Compression middleware - must be before routes
 app.use(compression());
 
-// Body parser middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Body parser middleware with increased limits for large page content
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
 // Serve static files (uploads)
 app.use("/uploads", express.static("uploads"));
@@ -156,8 +156,14 @@ const { sanitizeAll } = require("./middleware/sanitize");
 // Apply general API rate limiting
 app.use("/api/", apiLimiter);
 
-// Apply input sanitization to all routes
-app.use(sanitizeAll);
+// Apply input sanitization ONLY to POST, PUT, PATCH (not GET requests)
+app.use((req, res, next) => {
+  if (["POST", "PUT", "PATCH"].includes(req.method)) {
+    sanitizeAll(req, res, next);
+  } else {
+    next();
+  }
+});
 
 // SEO routes (no rate limiting needed)
 app.use("/", require("./routes/sitemap.routes"));
@@ -189,7 +195,7 @@ app.use("/api/downloads", downloadLimiter, require("./routes/download.routes"));
 app.use(
   "/api/download-leads",
   downloadLimiter,
-  require("./routes/downloadLead.routes")
+  require("./routes/downloadLead.routes"),
 );
 app.use("/api/menus", require("./routes/menu.routes"));
 app.use("/api/cta-banners", require("./routes/ctaBanner.routes"));

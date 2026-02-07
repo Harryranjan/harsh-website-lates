@@ -5,6 +5,10 @@ export default function LivePreview({
   content,
   title,
   template = "default",
+  customCSS = "",
+  customJS = "",
+  headScripts = "",
+  bodyScripts = "",
   onClose,
   showTitle = false,
   pageTitle = "",
@@ -44,6 +48,7 @@ export default function LivePreview({
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Preview</title>
         <script src="https://cdn.tailwindcss.com"></script>
+        ${headScripts || ""}
         <style>
           body {
             font-family: system-ui, -apple-system, sans-serif;
@@ -162,6 +167,8 @@ export default function LivePreview({
             font-weight: 500;
             margin-bottom: 1rem;
           }
+          /* Custom CSS from Advanced Settings */
+          ${customCSS || ""}
         </style>
       </head>
       <body>
@@ -179,6 +186,10 @@ export default function LivePreview({
             }
           </div>
         </div>
+        
+        <!-- Custom JavaScript from Advanced Settings -->
+        ${customJS ? `<script>${customJS}</script>` : ""}
+        ${bodyScripts || ""}
       </body>
       </html>
     `;
@@ -186,7 +197,7 @@ export default function LivePreview({
     iframeDoc.open();
     iframeDoc.write(previewHTML);
     iframeDoc.close();
-  }, [content, title, template]);
+  }, [content, title, template, customCSS, customJS, headScripts, bodyScripts]);
 
   const previewModes = {
     desktop: {
